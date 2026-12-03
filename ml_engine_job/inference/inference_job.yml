@@ -1,0 +1,35 @@
+
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+type: command
+
+display_name: university-retention-inference
+
+experiment_name: university-retention-inference
+
+description: Run automatic student risk inference using the existing deployed Azure ML model.
+
+code: ..
+
+command: >-
+  python -m pip install --upgrade pip &&
+  pip install requests azure-identity azure-keyvault-secrets psycopg[binary] &&
+  python inference/run_inference_fixed.py
+
+compute: azureml:uni-computecluster
+
+environment:
+  image: library/python:3.11.6
+
+environment_variables:
+  KEY_VAULT_URL: "https://kvuniretention2612.vault.azure.net/"
+  AML_ENDPOINT_URL: "https://uni-risk-endpoint.centralus.inference.ml.azure.com/score"
+  POSTGRES_SECRET_NAME: "database-url"
+  AML_KEY_SECRET_NAME: "aml-endpoint-key"
+
+identity:
+  type: managed
+
+limits:
+  timeout: 1800
+
