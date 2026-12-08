@@ -1,0 +1,147 @@
+Requirement already satisfied: pip in /usr/local/lib/python3.11/site-packages (23.2.1)
+Collecting pip
+  Obtaining dependency information for pip from https://files.pythonhosted.org/packages/07/25/ee8c38ae72d66b844ce8eb9711ba905dba21ca1a8a0c960057c41cd23337/pip-26.3-py3-none-any.whl.metadata
+  Downloading pip-26.3-py3-none-any.whl.metadata (4.6 kB)
+Downloading pip-26.3-py3-none-any.whl (2.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 11.1 MB/s eta 0:00:00
+Installing collected packages: pip
+  Attempting uninstall: pip
+    Found existing installation: pip 23.2.1
+    Uninstalling pip-23.2.1:
+      Successfully uninstalled pip-23.2.1
+Successfully installed pip-26.3
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+Collecting requests
+  Downloading requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)
+Collecting azure-identity
+  Downloading azure_identity-1.27.1-py3-none-any.whl.metadata (97 kB)
+Collecting azure-keyvault-secrets
+  Downloading azure_keyvault_secrets-4.12.0-py3-none-any.whl.metadata (32 kB)
+Collecting psycopg[binary]
+  Downloading psycopg-3.3.9-py3-none-any.whl.metadata (4.4 kB)
+Collecting charset_normalizer<4,>=2 (from requests)
+  Downloading charset_normalizer-3.5.3-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (43 kB)
+Collecting idna<4,>=2.5 (from requests)
+  Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+Collecting urllib3<3,>=1.26 (from requests)
+  Downloading urllib3-2.8.0-py3-none-any.whl.metadata (7.4 kB)
+Collecting certifi>=2023.5.7 (from requests)
+  Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+Collecting azure-core>=1.31.0 (from azure-identity)
+  Downloading azure_core-1.41.0-py3-none-any.whl.metadata (49 kB)
+Collecting cryptography>=2.5 (from azure-identity)
+  Downloading cryptography-51.0.0-cp311-abi3-manylinux_2_34_x86_64.whl.metadata (4.5 kB)
+Collecting msal>=1.39.0 (from azure-identity)
+  Downloading msal-1.39.0-py3-none-any.whl.metadata (11 kB)
+Collecting msal-extensions>=1.2.0 (from azure-identity)
+  Downloading msal_extensions-1.3.1-py3-none-any.whl.metadata (7.8 kB)
+Collecting typing-extensions>=4.0.0 (from azure-identity)
+  Downloading typing_extensions-4.16.0-py3-none-any.whl.metadata (3.3 kB)
+Collecting isodate>=0.6.1 (from azure-keyvault-secrets)
+  Downloading isodate-0.7.2-py3-none-any.whl.metadata (11 kB)
+Collecting psycopg-binary==3.3.9 (from psycopg[binary])
+  Downloading psycopg_binary-3.3.9-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.7 kB)
+Collecting cffi>=2.0.0 (from cryptography>=2.5->azure-identity)
+  Downloading cffi-2.1.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl.metadata (2.5 kB)
+Collecting pycparser (from cffi>=2.0.0->cryptography>=2.5->azure-identity)
+  Downloading pycparser-3.12-py3-none-any.whl.metadata (9.7 kB)
+Collecting PyJWT<3,>=1.0.0 (from PyJWT[crypto]<3,>=1.0.0->msal>=1.39.0->azure-identity)
+  Downloading pyjwt-2.15.1-py3-none-any.whl.metadata (3.5 kB)
+Collecting cryptography>=2.5 (from azure-identity)
+  Downloading cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl.metadata (4.4 kB)
+Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+Downloading charset_normalizer-3.5.3-cp311-cp311-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (263 kB)
+Downloading idna-3.20-py3-none-any.whl (69 kB)
+Downloading urllib3-2.8.0-py3-none-any.whl (135 kB)
+Downloading azure_identity-1.27.1-py3-none-any.whl (204 kB)
+Downloading azure_keyvault_secrets-4.12.0-py3-none-any.whl (111 kB)
+Downloading psycopg-3.3.9-py3-none-any.whl (219 kB)
+Downloading psycopg_binary-3.3.9-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (3.9 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 3.9/3.9 MB 6.8 MB/s  0:00:00
+Downloading azure_core-1.41.0-py3-none-any.whl (220 kB)
+Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+Downloading cffi-2.1.1-cp311-cp311-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (217 kB)
+Downloading isodate-0.7.2-py3-none-any.whl (22 kB)
+Downloading msal-1.39.0-py3-none-any.whl (131 kB)
+Downloading cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl (4.8 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.8/4.8 MB 9.1 MB/s  0:00:00
+Downloading pyjwt-2.15.1-py3-none-any.whl (33 kB)
+Downloading msal_extensions-1.3.1-py3-none-any.whl (20 kB)
+Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+Installing collected packages: urllib3, typing-extensions, PyJWT, pycparser, psycopg-binary, isodate, idna, charset_normalizer, certifi, requests, psycopg, cffi, cryptography, azure-core, azure-keyvault-secrets, msal, msal-extensions, azure-identity
+
+Successfully installed PyJWT-2.15.1 azure-core-1.41.0 azure-identity-1.27.1 azure-keyvault-secrets-4.12.0 certifi-2026.11.20 cffi-2.1.1 charset_normalizer-3.5.3 cryptography-50.0.2 idna-3.20 isodate-0.7.2 msal-1.39.0 msal-extensions-1.3.1 psycopg-3.3.9 psycopg-binary-3.3.9 pycparser-3.12 requests-2.34.2 typing-extensions-4.16.0 urllib3-2.8.0
+WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+2026-12-02 14:17:23,984 INFO University Retention inference started.
+2026-12-02 14:17:23,984 INFO No environment configuration found.
+2026-12-02 14:17:23,985 INFO ManagedIdentityCredential will use Azure ML managed identity
+2026-12-02 14:17:23,986 INFO Request URL: 'https://kvuniretention2612.vault.azure.net/secrets/database-url/?api-version=2026-04-01'
+Request method: 'GET'
+Request headers:
+    'Accept': 'application/json'
+    'x-ms-client-request-id': '182763a2-ee5b-11f1-86c4-7ced8d4f0c2a'
+    'User-Agent': 'azsdk-python-keyvault-secrets/4.12.0 Python/3.11.6 (Linux-6.8.0-1073-azure-x86_64-with-glibc2.36)'
+No body was attached to the request
+2026-12-02 14:17:24,049 INFO Response status: 401
+Response headers:
+    'Cache-Control': 'no-cache'
+    'Pragma': 'no-cache'
+    'Content-Type': 'application/json; charset=utf-8'
+    'Expires': '-1'
+    'x-ms-keyvault-region': 'centralus'
+    'x-ms-client-request-id': '182763a2-ee5b-11f1-86c4-7ced8d4f0c2a'
+    'x-ms-request-id': 'e276b643-3b62-4d6e-a33a-2ed1af18c0f7'
+    'x-ms-keyvault-service-version': '1.9.4024.1'
+    'x-ms-keyvault-network-info': 'conn_type=Ipv4;addr=13.86.113.250;act_addr_fam=InterNetwork;'
+    'X-Content-Type-Options': 'REDACTED'
+    'Strict-Transport-Security': 'REDACTED'
+    'WWW-Authenticate': 'Bearer authorization="https://login.microsoftonline.com/93a871d3-1aa5-44e7-9438-660e417b5fa9", resource="https://vault.azure.net"'
+    'Date': 'Wed, 02 Dec 2026 14:17:23 GMT'
+    'Content-Length': '108'
+2026-12-02 14:17:24,049 INFO Request URL: 'http://localhost:46809/MSI/token?api-version=2017-09-01&resource=REDACTED'
+Request method: 'GET'
+Request headers:
+    'secret': 'REDACTED'
+    'x-ms-client-request-id': '1830fbe2-ee5b-11f1-86c4-7ced8d4f0c2a'
+    'User-Agent': 'azsdk-python-identity/1.27.1 Python/3.11.6 (Linux-6.8.0-1073-azure-x86_64-with-glibc2.36)'
+No body was attached to the request
+2026-12-02 14:17:24,475 INFO Response status: 200
+Response headers:
+    'Content-Type': 'application/json'
+    'Date': 'Wed, 02 Dec 2026 14:17:24 GMT'
+    'Transfer-Encoding': 'chunked'
+2026-12-02 14:17:24,477 INFO DefaultAzureCredential acquired a token from ManagedIdentityCredential
+2026-12-02 14:17:24,477 INFO Request URL: 'https://kvuniretention2612.vault.azure.net/secrets/database-url/?api-version=2026-04-01'
+Request method: 'GET'
+Request headers:
+    'Accept': 'application/json'
+    'x-ms-client-request-id': '182763a2-ee5b-11f1-86c4-7ced8d4f0c2a'
+    'User-Agent': 'azsdk-python-keyvault-secrets/4.12.0 Python/3.11.6 (Linux-6.8.0-1073-azure-x86_64-with-glibc2.36)'
+    'Authorization': 'REDACTED'
+No body was attached to the request
+2026-12-02 14:17:24,831 INFO Response status: 200
+Response headers:
+    'Cache-Control': 'no-cache'
+    'Pragma': 'no-cache'
+    'Content-Type': 'application/json; charset=utf-8'
+    'Expires': '-1'
+    'x-ms-keyvault-region': 'centralus'
+    'x-ms-client-request-id': '182763a2-ee5b-11f1-86c4-7ced8d4f0c2a'
+    'x-ms-request-id': '6608c0d3-c787-47dc-a122-26ddbd1b2e7a'
+    'x-ms-keyvault-service-version': '1.9.4024.1'
+    'x-ms-keyvault-network-info': 'conn_type=Ipv4;addr=13.86.113.250;act_addr_fam=InterNetwork;'
+    'x-ms-keyvault-rbac-assignment-id': 'REDACTED'
+    'X-Content-Type-Options': 'REDACTED'
+    'Strict-Transport-Security': 'REDACTED'
+    'Date': 'Wed, 02 Dec 2026 14:17:24 GMT'
+    'Content-Length': '405'
+Traceback (most recent call last):
+  File "/mnt/azureml/cr/j/394efb98a5f54d12b35980aac98a2a8f/exe/wd/inference/run_inference_fixed.py", line 524, in <module>
+    main()
+  File "/mnt/azureml/cr/j/394efb98a5f54d12b35980aac98a2a8f/exe/wd/inference/run_inference_fixed.py", line 451, in main
+    db = get_database_connection()
+         ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/mnt/azureml/cr/j/394efb98a5f54d12b35980aac98a2a8f/exe/wd/inference/run_inference_fixed.py", line 59, in get_database_connection
+    raise ValueError(
+ValueError: Key Vault database secret is not a PostgreSQL URL.

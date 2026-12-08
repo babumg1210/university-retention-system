@@ -1,0 +1,36 @@
+$schema: https://azuremlschemas.azureedge.net/latest/commandJob.schema.json
+
+type: command
+
+display_name: university-retention-training
+
+experiment_name: university-retention-ml
+
+description: Train and evaluate the University Retention Random Forest model using Azure PostgreSQL data.
+
+code: .
+
+command: >-
+  python -m pip install --upgrade pip &&
+  pip install -r requirements.txt &&
+  python main.py &&
+  mkdir -p "${{outputs.model_output}}" &&
+  cp artifacts/risk_model.pkl "${{outputs.model_output}}/risk_model.pkl"
+
+compute: azureml:uni-computecluster
+
+environment:
+  image: library/python:3.11-slim
+
+environment_variables:
+  KEY_VAULT_URL: "https://kvuniretention2612.vault.azure.net/"
+
+identity:
+  type: managed
+
+outputs:
+  model_output:
+    type: uri_folder
+
+limits:
+  timeout: 3600

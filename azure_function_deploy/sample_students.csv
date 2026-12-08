@@ -1,0 +1,10 @@
+student_id,name,department,enrollment_year,scholarship_status,attendance_pct,internal_marks,lms_logins
+STU1001,Pradeep,Computer Science & Engineering,2021,No,78.3,63.7,36
+STU1002,Bala,Business Administration,2021,Yes,86.9,61,50
+STU1003,Sudhakar,Business Administration,2022,No,95.4,87.3,45
+STU1004,Daniel Wagner,Business Administration,2023,Yes,92.9,63.7,73
+STU1005,Cristian Santos,Computer Science & Engineering,2023,No,62.6,65.5,25
+STU1006,Connie Lawrence,Computer Science & Engineering,2024,Yes,89.8,91.9,71
+STU1007,Abigail Shaffer,Electrical & Electronics Engineering,2021,Yes,81.8,62.9,54
+STU1008,Gina Moore,Computer Science & Engineering,2024,Yes,49.1,56.9,14
+STU1009,Gabrielle Davis,Mechanical Engineering,2021,No,92.1,65.9,73

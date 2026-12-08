@@ -1,0 +1,9 @@
+azureml-mlflow
+sqlalchemy
+psycopg2-binary>=2.9.9
+pandas
+python-dotenv
+scikit-learn
+joblib
+azure-identity
+azure-keyvault-secrets

@@ -1,0 +1,56 @@
+
+import azure.functions as func
+import logging
+import io
+
+from app.database import SessionLocal, init_db
+from etl.data_loader import load_csv_data
+
+app = func.FunctionApp()
+
+
+@app.blob_trigger(
+    arg_name="myblob",
+    path="student-uploads/{name}",
+    connection="AzureWebJobsStorage"
+)
+def university_blob_trigger(myblob: func.InputStream):
+
+    logging.info("University ETL function started")
+    logging.info(f"Blob name: {myblob.name}")
+    logging.info(f"Blob size: {myblob.length} bytes")
+
+    db = None
+
+    try:
+        # Step 1: Process only CSV files
+        if not myblob.name.lower().endswith(".csv"):
+            logging.warning("Skipping non-CSV file: %s", myblob.name)
+            return
+
+        # Step 2: Read uploaded CSV content
+        content = myblob.read()
+        logging.info("File received: %s bytes", len(content))
+
+        # Step 3: Initialize PostgreSQL
+        init_db()
+
+        # Step 4: Create database session
+        db = SessionLocal()
+
+        # Step 5: Pass Blob content to existing ETL
+        csv_file = io.BytesIO(content)
+        result = load_csv_data(csv_file, db)
+
+        logging.info("ETL result: %s", result)
+        logging.info("Student CSV processed successfully")
+
+    except Exception:
+        logging.exception("University ETL processing failed")
+        raise
+
+    finally:
+        if db is not None:
+            db.close()
+
+    logging.info("University ETL function completed")

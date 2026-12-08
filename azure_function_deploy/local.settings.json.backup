@@ -1,0 +1,11 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "DefaultEndpointsProtocol=https;EndpointSuffix=core.windows.net;AccountName=stuniretention2027bala01;AccountKey=HlT0XtLez0T7lQDAtEx1gDi6kUGu1WwO/4Wb2YI5MM+Z8J0w59tLB9nflP3O2obbZWFfzouo0UNq+AStgYzv2g==;BlobEndpoint=https://stuniretention2027bala01.blob.core.windows.net/;FileEndpoint=https://stuniretention2027bala01.file.core.windows.net/;QueueEndpoint=https://stuniretention2027bala01.queue.core.windows.net/;TableEndpoint=https://stuniretention2027bala01.table.core.windows.net/",
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "AZURE_SUBSCRIPTION_ID": "33c5241b-365d-4564-810b-ccbab956cbeb",
+    "AZURE_ML_RESOURCE_GROUP": "stuniveristy-rg",
+    "AZURE_ML_WORKSPACE_NAME": "university-retention-ml",
+    "AzureWebJobs.university_blob_trigger.Disabled": "true"
+  }
+}
