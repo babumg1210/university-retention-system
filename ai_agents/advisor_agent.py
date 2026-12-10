@@ -3,7 +3,7 @@ AI Academic Advisor Agent: LangGraph Workflow with Local Ollama and Resilient Fa
 Retrieves student risk profile, queries university handbook RAG, and generates
 a structured 3-step recovery plan + compassionate email draft.
 """
-
+import os
 import sys
 import json
 import logging
@@ -11,7 +11,8 @@ from pathlib import Path
 from typing import Dict, Any, List, Optional
 from typing_extensions import TypedDict
 from datetime import datetime, timezone
-
+from dotenv import load_dotenv
+from openai import OpenAI
 from langgraph.graph import StateGraph, START, END
 from sqlalchemy.orm import Session
 
@@ -37,7 +38,7 @@ class AdvisorState(TypedDict):
     email_draft: Optional[Dict[str, str]]
     advisor_notes: Optional[str]
     intervention_id: Optional[int]
-    used_llm_mode: Optional[str]  # "ollama" or "fallback_mock"
+    used_llm_mode: Optional[str]  # "azure_ai_foundry" or "fallback_mock" 
     error: Optional[str]
 
 
@@ -117,208 +118,181 @@ def retrieve_policies_node(state: AdvisorState) -> Dict[str, Any]:
     }
 
 
-def generate_plan_with_ollama(student: dict, risk: dict, policies: str) -> Optional[Dict[str, Any]]:
+def generate_plan_with_foundry(
+    student: dict,
+    risk: dict,
+    policies: str
+) -> Optional[Dict[str, Any]]:
     """
-    Attempts to generate the plan using local Ollama model (e.g. llama3).
-    Returns None if Ollama is not installed or unreachable.
+    Generate a student recovery plan using Azure AI Foundry GPT-4.1-mini.
+    Returns None if Foundry is unavailable or generation fails.
     """
     try:
-        from langchain_ollama import ChatOllama
-        from langchain_core.messages import SystemMessage, HumanMessage
+        # Load environment variables from project root
+        load_dotenv(ROOT_DIR / ".env", override=False)
 
-        # Short timeout so we quickly failover if Ollama server is offline
-        llm = ChatOllama(model="llama3", temperature=0.3, timeout=6.0)
+        endpoint = os.getenv("FOUNDRY_ENDPOINT")
+        api_key = os.getenv("FOUNDRY_API_KEY")
+        deployment = os.getenv("FOUNDRY_DEPLOYMENT_NAME")
 
-        sys_msg = SystemMessage(
-            content=(
-                "You are an empathetic, expert University Academic Advisor at Apex University. "
-                "You assist at-risk undergraduate students by creating realistic recovery plans and polite emails. "
-                "Always output valid JSON containing: 'summary', 'step_1', 'step_2', 'step_3', and 'email_draft'."
-            )
+        if not all([endpoint, api_key, deployment]):
+            raise ValueError("Missing Azure AI Foundry configuration.")
+
+        # Create Azure AI Foundry client
+        client = OpenAI(
+            api_key=api_key,
+            base_url=endpoint
         )
 
-        user_content = f"""
+        system_prompt = """
+        You are an empathetic and expert University Academic Advisor
+        at Apex University.
+
+        Create realistic recovery plans for at-risk undergraduate students.
+
+        Always return valid JSON with these keys:
+        summary, step_1, step_2, step_3, email_draft.
+
+        Do not invent university policies. Use only the supplied policies.
+        """
+
+        user_prompt = f"""
 Student Profile:
 - ID: {student['student_id']}
 - Name: {student['name']}
 - Department: {student['department']}
-- Current Attendance: {student['attendance_pct']}% (Target: >= 75%)
+- Attendance: {student['attendance_pct']}% (Target: >= 75%)
 - Internal Marks: {student['internal_marks']}/100 (Passing: >= 45)
 - LMS Logins: {student['lms_logins']} (Target: >= 15)
-- Scholarship Status: {student['scholarship_status']}
-- Composite Risk: {risk['risk_level']} (Score: {risk['risk_score']})
+- Scholarship: {student['scholarship_status']}
+- Risk Level: {risk['risk_level']}
+- Risk Score: {risk['risk_score']}
 - Primary Risk Factor: {risk['top_risk_factor']}
 
-Relevant University Policies:
+University Policies:
 {policies}
 
-Please output ONLY a JSON object with this exact structure:
+Return ONLY a valid JSON object with this exact structure:
+
 {{
-  "summary": "<Concise diagnostic summary of student's academic standing>",
+  "summary": "Student academic standing summary",
   "step_1": {{
-    "title": "<Immediate Week 1-2 Action: e.g. Attendance / Remedial Tutoring>",
-    "action": "<Specific actionable instructions for the student>",
+    "title": "Immediate action",
+    "action": "Specific instructions",
     "timeline": "Weeks 1-2",
-    "policy_reference": "<Cited policy clause>"
+    "policy_reference": "Relevant policy clause"
   }},
   "step_2": {{
-    "title": "<Mid-term Academic Strengthening: e.g. Coursework / LMS Engagement>",
-    "action": "<Specific actionable instructions for the student>",
+    "title": "Academic strengthening",
+    "action": "Specific instructions",
     "timeline": "Weeks 3-5",
-    "policy_reference": "<Cited policy clause>"
+    "policy_reference": "Relevant policy clause"
   }},
   "step_3": {{
-    "title": "<Evaluation Milestone & Probation Clearance>",
-    "action": "<Specific targets to achieve good standing>",
+    "title": "Evaluation milestone",
+    "action": "Specific targets",
     "timeline": "Weeks 6-8",
-    "policy_reference": "<Cited policy clause>"
+    "policy_reference": "Relevant policy clause"
   }},
   "email_draft": {{
-    "subject": "<Empathetic and clear subject line>",
-    "body": "<Compassionate, formal, and supportive email text addressing the student by name>"
+    "subject": "Email subject",
+    "body": "Compassionate email addressing the student by name"
   }}
 }}
 """
-        response = llm.invoke([sys_msg, HumanMessage(content=user_content)])
-        raw_text = response.content.strip()
 
-        # Clean JSON if model output markdown code blocks
-        if "```json" in raw_text:
-            raw_text = raw_text.split("```json")[1].split("```")[0].strip()
-        elif "```" in raw_text:
-            raw_text = raw_text.split("```")[1].split("```")[0].strip()
+        response = client.responses.create(
+            model=deployment,
+            input=[
+                {
+                    "role": "system",
+                    "content": system_prompt
+                },
+                {
+                    "role": "user",
+                    "content": user_prompt
+                }
+            ]
+        )
+
+        raw_text = response.output_text.strip()
+
+        # Remove Markdown code fences if present
+        if raw_text.startswith("```"):
+            raw_text = raw_text.split("\n", 1)[1]
+            raw_text = raw_text.rsplit("```", 1)[0].strip()
 
         parsed = json.loads(raw_text)
-        logger.info("Successfully generated recovery plan using local Ollama model!")
+
+        # Validate required output fields
+        required_keys = [
+            "summary", "step_1", "step_2",
+            "step_3", "email_draft"
+        ]
+
+        if not all(key in parsed for key in required_keys):
+            raise ValueError("Foundry response is missing required JSON fields.")
+
+        logger.info(
+            "Successfully generated recovery plan using Azure AI Foundry!"
+        )
+
         return parsed
 
     except Exception as e:
-        logger.info(f"Ollama local model not active ({e}). Proceeding to high-quality fallback engine.")
+        logger.exception(
+            "Azure AI Foundry generation failed: %s", e
+        )
         return None
 
 
-def generate_plan_fallback(student: dict, risk: dict, policies: List[Dict[str, Any]]) -> Dict[str, Any]:
+def generate_plan_node(state: AdvisorState) -> Dict[str, Any]:
     """
-    Deterministic, high-quality fallback plan generator when Ollama is offline.
-    Tailors the 3 steps, policy citations, and personalized email to the student's exact metrics.
+    Step 3: Generates the recovery plan using Azure AI Foundry.
+    Uses deterministic fallback if Foundry fails.
     """
-    name = student["name"]
-    first_name = name.split()[0]
-    dept = student["department"]
-    stu_id = student["student_id"]
-    att = student["attendance_pct"]
-    marks = student["internal_marks"]
-    logins = student["lms_logins"]
-    scholarship = student["scholarship_status"]
-    risk_factor = risk.get("top_risk_factor", "Academic Distress")
 
-    # Step 1: Immediate Action (Attendance / Absenteeism / Remedial)
-    if att < 70.0:
-        step_1 = {
-            "title": "Immediate Attendance Condonation & Class Restoration",
-            "action": (
-                f"Schedule an urgent meeting with the Department Chair to review attendance shortfall ({att}%). "
-                f"Submit any valid medical certificates within 7 business days under Section 1.3 to avoid final exam debarment. "
-                f"Commit to 100% attendance across all upcoming lecture and practical sessions."
-            ),
-            "timeline": "Immediate (Days 1 - 7)",
-            "policy_reference": "Section 1.2 (Chronic Absenteeism Warning) & Section 1.3 (Medical Condonation)",
-        }
-    else:
-        step_1 = {
-            "title": "Mandatory Remedial Tutoring Enrollment",
-            "action": (
-                f"Enroll in bi-weekly peer tutoring and faculty office hours for courses with internal scores below 45. "
-                f"Active attendance in remedial sessions qualifies for up to 10 compensatory recovery marks under Section 2.2."
-            ),
-            "timeline": "Immediate (Days 1 - 7)",
-            "policy_reference": "Section 2.2 (Mandatory Remedial Classes for Struggling Students)",
-        }
+    student = state.get("student_data") or {}
+    risk = state.get("risk_data") or {}
+    policy_ctx = state.get("policy_context") or ""
+    policies = state.get("retrieved_policies") or []
 
-    # Step 2: Coursework & LMS Engagement
-    if logins < 15:
-        step_2 = {
-            "title": "LMS Portal Engagement & Problem Set Submissions",
-            "action": (
-                f"Increase portal engagement from current {logins} logins to a minimum of 20 logins per evaluation cycle. "
-                f"Download all missed lecture slides, complete online weekly quizzes, and actively participate in department discussion boards."
-            ),
-            "timeline": "Weeks 2 - 5",
-            "policy_reference": "Section 2.3 (LMS Portal Engagement Guidelines)",
-        }
-    else:
-        step_2 = {
-            "title": "Structured Study Schedule & Midterm Preparation",
-            "action": (
-                f"Form a 3-member study group within {dept} and complete at least 3 practice midterm problem sets. "
-                f"Review laboratory notebook entries weekly with teaching assistants to secure full coursework credit."
-            ),
-            "timeline": "Weeks 2 - 5",
-            "policy_reference": "Section 2.1 (Continuous Internal Evaluation Standards)",
-        }
-
-    # Step 3: Long-term Milestone & Scholarship / Probation Clearance
-    if scholarship == "Yes":
-        step_3 = {
-            "title": "Financial Aid Retention & 30-Day Grace Period Milestone",
-            "action": (
-                f"Execute the Academic Recovery Commitment Agreement to safeguard your scholarship under Section 3.2. "
-                f"Target a minimum internal assessment average of >= 60 marks and attendance >= 80% before the end-of-term audit."
-            ),
-            "timeline": "Weeks 6 - 8 (End of Grace Period)",
-            "policy_reference": "Section 3.1 & 3.2 (Emergency Scholarship Grace Period & Appeals)",
-        }
-    else:
-        step_3 = {
-            "title": "Probation Review & Return to Good Standing",
-            "action": (
-                f"Meet with your designated Academic Advisor for the bi-weekly progress review. "
-                f"Achieve internal exam scores >= 50 and cumulative attendance >= 75% to officially lift academic warning status under Section 4.3."
-            ),
-            "timeline": "Weeks 6 - 8",
-            "policy_reference": "Section 4.2 & 4.3 (Academic Probation Terms & Removal)",
-        }
-
-    # Diagnostic Summary
-    summary = (
-        f"{name} ({stu_id}, {dept}) currently holds an academic risk score of {risk.get('risk_score', 0):.2f} "
-        f"({risk.get('risk_level', 'High')} Risk). The primary catalyst is '{risk_factor}', with attendance at "
-        f"{att}%, internal evaluation at {marks}/100, and {logins} LMS logins. Institutional policy mandates targeted "
-        f"intervention to maintain enrollment eligibility."
+    # Try Azure AI Foundry first
+    plan = generate_plan_with_foundry(
+        student,
+        risk,
+        policy_ctx
     )
 
-    # Polite Email Draft
-    email_subject = f"Support & Academic Success Consultation | Department of {dept}"
-    email_body = (
-        f"Dear {first_name},\n\n"
-        f"I hope this note finds you well. I am reaching out from the Department of {dept} Academic Advising Office.\n\n"
-        f"As part of our mid-semester academic progress check, our automated advisory system identified that you may be facing "
-        f"some challenges in your coursework, particularly regarding your current {risk_factor.lower()}.\n\n"
-        f"We understand that balancing university coursework can be demanding, and we are fully committed to ensuring you have "
-        f"every resource needed to succeed. We have formulated a customized 3-Step Academic Recovery Plan tailored to your profile:\n\n"
-        f"1. {step_1['title']}: {step_1['action']}\n"
-        f"2. {step_2['title']}: {step_2['action']}\n"
-        f"3. {step_3['title']}: {step_3['action']}\n\n"
-        f"Please schedule a brief 15-minute consultation with me this week so we can review this plan together and ensure "
-        f"any necessary institutional accommodations or tutoring sessions are set up for you.\n\n"
-        f"You are a valued member of our university community, and we look forward to supporting your progress.\n\n"
-        f"Warm regards,\n\n"
-        f"Academic Advising Committee\n"
-        f"Department of {dept}\n"
-        f"Apex University"
+    llm_mode = "azure_ai_foundry"
+
+    if not plan:
+        logger.warning(
+            "Using deterministic fallback recovery plan."
+        )
+        plan = generate_plan_fallback(
+            student,
+            risk,
+            policies
+        )
+        llm_mode = "fallback_mock"
+
+    email_draft = plan.get("email_draft", {})
+
+    advisor_notes = (
+        f"AI Advisor Recovery Plan generated via {llm_mode}. "
+        f"Risk Category: {risk.get('risk_level')}, "
+        f"Factor: {risk.get('top_risk_factor')}. "
+        f"Handbook clauses cited: "
+        f"{', '.join([p.get('title', '') for p in policies[:2]])}."
     )
 
     return {
-        "summary": summary,
-        "step_1": step_1,
-        "step_2": step_2,
-        "step_3": step_3,
-        "email_draft": {
-            "subject": email_subject,
-            "body": email_body,
-        },
+        "recovery_plan": plan,
+        "email_draft": email_draft,
+        "advisor_notes": advisor_notes,
+        "used_llm_mode": llm_mode,
     }
-
 
 def generate_plan_node(state: AdvisorState) -> Dict[str, Any]:
     """
@@ -330,8 +304,8 @@ def generate_plan_node(state: AdvisorState) -> Dict[str, Any]:
     policies = state.get("retrieved_policies") or []
 
     # Try Ollama first
-    plan = generate_plan_with_ollama(student, risk, policy_ctx)
-    llm_mode = "ollama"
+    plan = generate_plan_with_foundry(student, risk, policy_ctx)
+    llm_mode = "azure_ai_foundry"
 
     if not plan:
         # Fallback to high quality deterministic engine
