@@ -11,7 +11,7 @@ variables:
   pythonVersion: '3.11'
   azureServiceConnection: 'univeristy-sc'
   resourceGroup: 'rg-university-retention-prod'
-  appName: 'university-retention-backend-webapp-evfuaba8avdncxgw'
+  appName: 'University-Retention-backend-webapp'
 
 stages:
 
