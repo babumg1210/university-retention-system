@@ -1,110 +1,98 @@
 
-# =====================================================
-# UNIVERSITY RETENTION SYSTEM
-# PYTHON FASTAPI BACKEND - CI/CD PIPELINE
-# =====================================================
-
-trigger:
-  branches:
-    include:
-      - dev
+# Disable automatic trigger if you want to run manually.
+trigger: none
 
 pr: none
 
 pool:
-  vmImage: ubuntu-latest
+  vmImage: 'ubuntu-latest'
 
 variables:
   pythonVersion: '3.11'
-
   azureServiceConnection: 'univeristy-sc'
-
   resourceGroup: 'rg-university-retention-prod'
-
-  webAppName: 'university-retention-backend-webapp-evfuaba8avdncxgw'
-
-  artifactName: 'backend-drop'
+  appName: 'university-retention-backend-webapp-evfuaba8avdncxgw'
 
 stages:
 
-# =====================================================
-# STAGE 1: CONTINUOUS INTEGRATION
-# =====================================================
-
+# ==========================================
+# STAGE 1: BUILD PYTHON BACKEND
+# ==========================================
 - stage: Build
-  displayName: 'CI - Build Python Backend'
+  displayName: 'Build Python Backend'
 
   jobs:
   - job: BuildBackend
-    displayName: 'Build and Validate FastAPI'
+    displayName: 'Build Backend Application'
 
     steps:
 
-    # Install Python
+    # Select Python 3.11
     - task: UsePythonVersion@0
-      displayName: 'Install Python 3.11'
+      displayName: 'Use Python 3.11'
       inputs:
         versionSpec: '$(pythonVersion)'
-        addToPath: true
+        architecture: 'x64'
 
-    # Install dependencies
+    # Check Python and pip
     - script: |
         python --version
-        python -m pip install --upgrade pip
-        pip install -r requirements.txt
+        python -m pip --version
+      displayName: 'Check Python Version'
+
+    # Install dependencies with retry and timeout
+    - script: |
+        python -m pip install --upgrade pip --retries 10 --timeout 120
+        python -m pip install -r requirements.txt --retries 10 --timeout 120
       displayName: 'Install Python Dependencies'
 
     # Validate Python files
     - script: |
         python -m compileall -q azure_function_deploy ml_engine ai_agents
-      displayName: 'Validate Python Syntax'
+      displayName: 'Validate Python Code'
 
-    # Package application
+    # Prepare deployment package
     - script: |
-        mkdir -p "$(Build.ArtifactStagingDirectory)/backend"
+        mkdir -p $(Build.ArtifactStagingDirectory)/backend
 
-        rsync -av ./ "$(Build.ArtifactStagingDirectory)/backend/" \
-          --exclude='.git/' \
-          --exclude='.venv/' \
-          --exclude='venv/' \
-          --exclude='__pycache__/' \
-          --exclude='.pytest_cache/' \
+        rsync -av ./ $(Build.ArtifactStagingDirectory)/backend/ \
+          --exclude='.git' \
+          --exclude='.venv' \
+          --exclude='venv' \
+          --exclude='__pycache__' \
+          --exclude='.pytest_cache' \
           --exclude='.env' \
           --exclude='.env.*' \
           --exclude='local.settings.json' \
           --exclude='*.db' \
           --exclude='*.sqlite' \
-          --exclude='node_modules/' \
-          --exclude='.python_packages/'
+          --exclude='node_modules' \
+          --exclude='.python_packages'
 
-        cd "$(Build.ArtifactStagingDirectory)/backend"
-
-        zip -r "$(Build.ArtifactStagingDirectory)/backend.zip" .
-
+        cd $(Build.ArtifactStagingDirectory)/backend
+        zip -r ../backend.zip .
       displayName: 'Create Backend ZIP Package'
 
     # Publish artifact
     - task: PublishBuildArtifacts@1
-      displayName: 'Publish Build Artifact'
+      displayName: 'Publish Backend Artifact'
       inputs:
         PathtoPublish: '$(Build.ArtifactStagingDirectory)/backend.zip'
-        ArtifactName: '$(artifactName)'
+        ArtifactName: 'backend-drop'
         publishLocation: 'Container'
 
 
-# =====================================================
-# STAGE 2: CONTINUOUS DEPLOYMENT
-# =====================================================
-
+# ==========================================
+# STAGE 2: DEPLOY TO AZURE WEB APP
+# ==========================================
 - stage: Deploy
-  displayName: 'CD - Deploy to Azure Web App'
-
+  displayName: 'Deploy Python Backend to Azure'
   dependsOn: Build
   condition: succeeded()
 
   jobs:
   - deployment: DeployBackend
-    displayName: 'Deploy FastAPI Backend'
+    displayName: 'Deploy Backend Web App'
     environment: 'university-retention-backend'
 
     strategy:
@@ -112,18 +100,18 @@ stages:
         deploy:
           steps:
 
-          # Download artifact
+          # Download build artifact
           - task: DownloadBuildArtifacts@0
             displayName: 'Download Backend Artifact'
             inputs:
               buildType: 'current'
               downloadType: 'single'
-              artifactName: '$(artifactName)'
+              artifactName: 'backend-drop'
               downloadPath: '$(System.ArtifactsDirectory)'
 
-          # Configure Azure Web App
+          # Enable Azure remote build
           - task: AzureCLI@2
-            displayName: 'Configure Python App Service'
+            displayName: 'Configure Azure App Service'
             inputs:
               azureSubscription: '$(azureServiceConnection)'
               scriptType: 'bash'
@@ -131,19 +119,22 @@ stages:
               inlineScript: |
                 az webapp config appsettings set \
                   --resource-group "$(resourceGroup)" \
-                  --name "$(webAppName)" \
-                  --settings SCM_DO_BUILD_DURING_DEPLOYMENT=true
+                  --name "$(appName)" \
+                  --settings \
+                    SCM_DO_BUILD_DURING_DEPLOYMENT=true \
+                    ENABLE_ORYX_BUILD=true
 
                 az webapp config set \
                   --resource-group "$(resourceGroup)" \
-                  --name "$(webAppName)" \
+                  --name "$(appName)" \
                   --startup-file "PYTHONPATH=/home/site/wwwroot gunicorn --chdir /home/site/wwwroot/azure_function_deploy --bind=0.0.0.0:8000 --workers=2 --timeout=600 -k uvicorn.workers.UvicornWorker app.main:app"
 
-          # Deploy ZIP package
+          # Deploy ZIP
           - task: AzureWebApp@1
             displayName: 'Deploy Python Application'
             inputs:
               azureSubscription: '$(azureServiceConnection)'
               appType: 'webAppLinux'
-              appName: '$(webAppName)'
-              package: '$(System.ArtifactsDirectory)/$(artifactName)/backend.zip'
+              appName: '$(appName)'
+              package: '$(System.ArtifactsDirectory)/backend-drop/backend.zip'
+              deploymentMethod: 'zipDeploy'
