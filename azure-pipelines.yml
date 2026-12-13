@@ -18,6 +18,7 @@ stages:
 # ==========================================
 # STAGE 1: BUILD PYTHON BACKEND
 # ==========================================
+
 - stage: Build
   displayName: 'Build Python Backend'
 
@@ -27,31 +28,21 @@ stages:
 
     steps:
 
-    # Select Python 3.11
     - task: UsePythonVersion@0
       displayName: 'Use Python 3.11'
       inputs:
-        versionSpec: '$(pythonVersion)'
+        versionSpec: '3.11'
         architecture: 'x64'
 
-    # Check Python and pip
     - script: |
         python --version
         python -m pip --version
-      displayName: 'Check Python Version'
+      displayName: 'Check Python Environment'
 
-    # Install dependencies with retry and timeout
-    - script: |
-        python -m pip install --upgrade pip --retries 10 --timeout 120
-        python -m pip install -r requirements.txt --retries 10 --timeout 120
-      displayName: 'Install Python Dependencies'
-
-    # Validate Python files
     - script: |
         python -m compileall -q azure_function_deploy ml_engine ai_agents
       displayName: 'Validate Python Code'
 
-    # Prepare deployment package
     - script: |
         mkdir -p $(Build.ArtifactStagingDirectory)/backend
 
@@ -73,14 +64,12 @@ stages:
         zip -r ../backend.zip .
       displayName: 'Create Backend ZIP Package'
 
-    # Publish artifact
     - task: PublishBuildArtifacts@1
       displayName: 'Publish Backend Artifact'
       inputs:
         PathtoPublish: '$(Build.ArtifactStagingDirectory)/backend.zip'
         ArtifactName: 'backend-drop'
         publishLocation: 'Container'
-
 
 # ==========================================
 # STAGE 2: DEPLOY TO AZURE WEB APP
